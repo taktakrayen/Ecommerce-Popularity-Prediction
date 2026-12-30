@@ -128,7 +128,7 @@ Open the Jupyter Notebook to explore the Machine Learning workflow.
 If the web application uses Flask, run:
 
 ```bash
-python website/app.py
+python app.py
 ```
 
 ## Authors
