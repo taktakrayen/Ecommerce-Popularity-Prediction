@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Popularimètre : ce produit va-t-il plaire ?</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;600&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Ce produit va-t-il plaire ?</h1>
+      <p>Décrivez un article de boutique en ligne. Le modèle, entraîné sur 2 000 produits, estime ses chances d'être populaire.</p>
+      <a class="bouton jaune" href="#essai">Tester un produit</a>
+    </div>
+    <div class="etiquette" aria-hidden="true">
+      <span class="trou"></span>
+      <span class="et-cat" id="apercu-cat">{{ choix.category[1].get(v.category, '') }}</span>
+      <strong class="et-prix" id="apercu-prix">{{ v.price }}</strong>
+      <span class="et-note">Note <b id="apercu-note">{{ v.rating }}</b> sur 5</span>
+      <span class="codebarres"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="essai">
+    <div class="titre-ligne">
+      <h2>Votre produit</h2>
+      <a class="bouton clair" href="{{ url_for('accueil', exemple=suivant) }}#essai">Charger un autre exemple réel</a>
+    </div>
+    {% if exemple %}<p class="discret">Produit n° {{ exemple.id }} du jeu de test. Popularité réelle : <b>{{ 'oui' if exemple.reel == 'yes' else 'non' }}</b>.</p>{% endif %}
+    {% if erreurs %}<p class="alerte" role="alert">Corrigez les champs signalés en rouge.</p>{% endif %}
+
+    <form method="post" action="{{ url_for('predict') }}">
+      {% for titre, noms in groupes.items() %}
+      <fieldset>
+        <legend>{{ titre }}</legend>
+        <div class="champs">
+          {% for nom in noms %}
+          <label>
+            {% if nom in choix %}
+              <span>{{ choix[nom][0] }}</span>
+              <select name="{{ nom }}" id="{{ nom }}">
+                {% for val, texte in choix[nom][1].items() %}
+                <option value="{{ val }}" {{ 'selected' if v[nom] == val }}>{{ texte }}</option>
+                {% endfor %}
+              </select>
+            {% else %}
+              {% set n = numeriques[nom] %}
+              <span>{{ n[0] }}</span>
+              <input type="number" name="{{ nom }}" id="{{ nom }}" value="{{ v[nom] }}" min="{{ n[1] }}" {% if n[2] is not none %}max="{{ n[2] }}"{% endif %} step="any">
+            {% endif %}
+            {% if erreurs[nom] %}<em>{{ erreurs[nom] }}</em>{% endif %}
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+      <button class="bouton plein" type="submit">Prédire la popularité</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Fiabilité du modèle</h2>
+    <p class="discret">Régression logistique (C = {{ M.C }}), mesurée sur 400 produits jamais vus à l'entraînement.</p>
+    <dl class="scores">
+      {% for nom, val in M.scores.items() %}<div><dt>{{ nom }}</dt><dd>{{ '%.3f' % val }}</dd></div>{% endfor %}
+    </dl>
+    <div class="deux">
+      <div>
+        <h3>Huit modèles comparés (F1, validation croisée)</h3>
+        {% for r in M.comparaison %}
+        <div class="barre {{ 'gagnant' if loop.first }}"><span>{{ r.nom }}</span><i><b style="width:{{ 100 * r.f1 }}%"></b></i><span>{{ '%.3f' % r.f1 }}</span></div>
+        {% endfor %}
+      </div>
+      <div>
+        <h3>Matrice de confusion</h3>
+        <table>
+          <tr><td></td><th>Prédit non</th><th>Prédit oui</th></tr>
+          <tr><th>Réel non</th><td class="bon">{{ M.matrice[0][0] }}</td><td>{{ M.matrice[0][1] }}</td></tr>
+          <tr><th>Réel oui</th><td>{{ M.matrice[1][0] }}</td><td class="bon">{{ M.matrice[1][1] }}</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ce que disent les données</h2>
+    <p class="discret">Part de produits populaires dans chaque groupe.</p>
+    <div class="deux">
+      {% for col in ['promoted', 'shipping', 'brand', 'category'] %}
+      <div>
+        <h3>{{ choix[col][0] }}</h3>
+        {% for val, texte in choix[col][1].items() %}
+        <div class="barre"><span>{{ texte }}</span><i><b style="width:{{ 100 * M.taux[col][val] }}%"></b></i><span>{{ '%.0f' % (100 * M.taux[col][val]) }} %</span></div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">Mini-projet Machine Learning, ISET Sfax, DSI 33 M2, 2026-2027. Taktak Rayen et Baklouti Oussema.</footer>
+
+<script>
+  // L'étiquette suit la saisie
+  const lien = (id, cible) => {
+    const champ = document.getElementById(id);
+    champ.addEventListener("input", () => {
+      document.getElementById(cible).textContent =
+        champ.tagName === "SELECT" ? champ.options[champ.selectedIndex].text : champ.value || "?";
+    });
+  };
+  lien("category", "apercu-cat");
+  lien("price", "apercu-prix");
+  lien("rating", "apercu-note");
+</script>
+</body>
+</html>

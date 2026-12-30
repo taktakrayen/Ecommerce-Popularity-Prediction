@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Résultat de la prédiction</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;600&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>{{ 'Il a tout pour plaire.' if populaire else 'Il risque de passer inaperçu.' }}</h1>
+      <p>Probabilité d'être populaire : <b class="proba">{{ '%.1f' % (100 * proba) }} %</b></p>
+      <div class="jauge" role="img" aria-label="Probabilité {{ '%.0f' % (100 * proba) }} %, seuil 50 %"><b style="width:{{ 100 * proba }}%"></b></div>
+      <p class="petit">Le trait marque le seuil de décision : 50 %.</p>
+      <button class="bouton jaune" type="button" onclick="history.back()">Modifier ce produit</button>
+      <a class="bouton contour" href="{{ url_for('accueil') }}#essai">Nouveau produit</a>
+    </div>
+    <div class="etiquette balance">
+      <span class="trou"></span>
+      <span class="et-cat">{{ choix.category[1][v.category] }}</span>
+      <strong class="et-prix">{{ '%g' % v.price }}</strong>
+      <span class="et-note">Note <b>{{ '%g' % v.rating }}</b> sur 5</span>
+      <span class="tampon {{ 'oui' if populaire else 'non' }}">{{ 'Populaire' if populaire else 'Non populaire' }}</span>
+      <span class="codebarres"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Ce qui a pesé dans la décision</h2>
+    <p class="discret">En vert, ce qui augmente les chances. En rouge, ce qui les réduit, par rapport à un produit moyen.</p>
+    {% for e in effets %}
+    <div class="barre {{ 'plus' if e.valeur > 0 else 'moins' }}"><span>{{ e.nom }}</span><i><b style="width:{{ e.largeur }}%"></b></i><span>{{ '%+.2f' % e.valeur }}</span></div>
+    {% endfor %}
+  </section>
+</main>
+</body>
+</html>
